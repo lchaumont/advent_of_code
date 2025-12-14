@@ -70,23 +70,35 @@ export function combinations<T>(elements: T[], k: number): T[][] {
  * @param elements The array of elements.
  * @returns An array of permutations.
  */
-export function permutations<T>(elements: T[]): T[][] {
+export function permutations<T>(elements: T[], cycle: boolean = false): T[][] {
     const result: T[][] = [];
-
+    
     function permute(arr: T[], index: number): void {
         if (index === arr.length - 1) {
             result.push([...arr]);
             return;
         }
-
         for (let i = index; i < arr.length; i++) {
             [arr[index], arr[i]] = [arr[i], arr[index]];
             permute([...arr], index + 1);
         }
     }
-
+    
     permute([...elements], 0);
-    return result;
+    
+    if (!cycle || elements.length === 0) {
+        return result;
+    }
+    
+    // Filter out rotational duplicates by keeping only permutations
+    // where the first element is the minimum (or first occurrence of minimum)
+    const minElement = elements.reduce((min, el) => el < min ? el : min, elements[0]);
+    
+    return result.filter(perm => {
+        // Find the first occurrence of the minimum element
+        const minIndex = perm.findIndex(el => el === minElement);
+        return minIndex === 0;
+    });
 }
 
 type ElementType<A> = A extends ReadonlyArray<infer T> ? T : never;
