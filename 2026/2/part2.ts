@@ -1,3 +1,5 @@
+import { resolveTypeReferenceDirective } from "typescript";
+
 const positions: Record<string, number> = {
     "r": 0,
     "o": 1,
@@ -21,8 +23,25 @@ const main = (input: string) => {
     }
     
     let position = 0;
+    let totalCost = 0;
+    const done = new Set<string>();
+
+    for (let i = 0; i < Object.keys(grouped).length; i++) {
+        const max = Object.keys(grouped)
+            .filter((p) => !done.has(p))
+            .reduce((p, c) => {
+                const d1 = distance(position, positions[p]); 
+                const d2 = distance(position, positions[c]); 
+                return d1 > d2 ? p : c;
+            });
+        
+        totalCost += distance(position, positions[max]) + (grouped[max] - 1) * numberOfPositions;
+        position = positions[max];
+
+        done.add(max);
+    }
     
-    
+    return totalCost;
 };
 
 const distance = (currentPosition: number, nextPosition: number): number => {
