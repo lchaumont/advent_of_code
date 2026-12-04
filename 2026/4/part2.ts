@@ -1,4 +1,3 @@
-import { generateVariations, removeDuplicates } from '../../lib/array-utils';
 
 const main = (input: string) => {
     const line: string = input
@@ -8,29 +7,37 @@ const main = (input: string) => {
         .reduce((acc, cur) => acc + cur);
 
     let sequence = "";
-    const chars = ['r', 'o', 'y', 'g', 'b', 'v'];
 
-    const test = (seq: string): boolean => {
-        const variations = generateVariations(seq, "?", chars);
-            console.log(seq, variations.length);
+    OUTER: for (let i = 0; i < line.length; i++) {
+        const newChar = line[i];
+        sequence += newChar;
 
-        for (let j = 0; j < variations.length; j++) {
-            const v = variations[j];
-
-            for (let i = v.length; i < line.length; i++) {
-                if (line[i] !== "?" && v[i % v.length] !== line[i]) {
-                    return false;
+        for (let j = 0; j < sequence.length; j++) {
+            const char = sequence[j];
+            if (char === "?") {
+                let foundSubstitute: string | null = null;
+                for (let k = j + sequence.length; k < line.length; k += sequence.length) {
+                    const next = line[k];
+                    if (next !== "?") {
+                        if (foundSubstitute === null) foundSubstitute = next;
+                        else if (next != foundSubstitute) {
+                            // console.log("Skipping sequence ", sequence, " cause [next=]", next, " [foundSubstitute=]", foundSubstitute)
+                            continue OUTER;
+                        }
+                    }
+                }
+            } else {
+                for (let k = j + sequence.length; k < line.length; k += sequence.length) {
+                    const next = line[k];
+                    if (next !== "?" && next !== char) {
+                        // console.log("Skipping sequence ", sequence, " cause [next!=]", char)
+                        continue OUTER;
+                    }
                 }
             }
         }
 
-        return true;
-    }
-
-    for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-        sequence += char;
-        if (test(sequence)) return sequence.length;
+        return sequence.length;
     }
 };
 
