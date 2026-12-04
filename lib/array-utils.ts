@@ -144,6 +144,16 @@ export function mergeIntervals(intervals: [number, number][]): [number, number][
     return result;
 }
 
+export const generateVariations = (input: string, charToReplaced: string, replacements: string[]): string[] => {
+    const [head, ...tails] = input.split(charToReplaced);
+
+    return tails.reduce<string[]>(
+        (variations, tail) =>
+            variations.flatMap((prefix) => replacements.map((replacement) => prefix + replacement + tail)),
+        [head]
+    );
+};
+
 export function groupBy<K extends string | number | symbol, T>(arr: T[], key: (item: T) => K): Record<K, T[]> {
     return arr.reduce((groups, item) => {
         const group = key(item);
