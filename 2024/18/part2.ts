@@ -10,7 +10,7 @@ const main = (input: string) => {
     const width = 71;
     const height = 71;
 
-    const grid = new Grid<string>(width, height, ".");
+    const grid = new Grid<string>(height, width, ".");
 
     for (let i = 0; i < 1024; i++) {
         const [x, y] = lines[i];
