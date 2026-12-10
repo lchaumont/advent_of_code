@@ -5,6 +5,11 @@ type Position = {
     col: number
 }
 
+type Path = {
+    positions: Position[],
+    cost: number
+}
+
 enum Move {
     UP,
     DOWN,
@@ -39,16 +44,17 @@ const main = (input: string) => {
     const samePositions = (a: Position[], b: Position[]): boolean => a.length === b.length && a.every((p, i) => samePosition(p, b[i]));
 
     let result = 1;
-    regions = [regions[0]];
+    regions = [regions[2]];
     for (const r of regions) {
         const initialPositionsOfRobots = r.searchIndexes((v) => v === "@");
+        let seenPaths: Map<string, number> = new Map();
 
-        const dfs = (positions: Position[], countOfMoves: number, currentMin: number, nextMove: Move, seenPositions: Position[][] /*seenPositions: Set<string>*/): number | null => {
-            console.log(positions, countOfMoves, currentMin, seenPositions.length, Move[nextMove])
+        const dfs = (positions: Position[], countOfMoves: number, currentMin: number, nextMove: Move): number | null => {
+            // console.log(positions, countOfMoves, currentMin, Move[nextMove])
             if (positions.every(({row, col}) => r.getCellValue(row, col) === "S")) return countOfMoves;
 
             if (countOfMoves >= currentMin) return null;
-            if (countOfMoves >= 25) return null;
+            // if (countOfMoves >= 25) return null;
 
             // Apply next move
             const nextPositions: Position[] = [];
@@ -68,40 +74,47 @@ const main = (input: string) => {
                 }
             }
 
-            console.log(nextPositions);
-            console.log("--")
+            // console.log(nextPositions);
+            // console.log("--")
 
             // If position is already seen, then it's not optimized
             // const alreadySeen = seenPositions.has(toKey(nextPositions));
-            const alreadySeen = seenPositions.some(seen => samePositions(seen, nextPositions));
-            if (alreadySeen) return null;
+            const cacheKey = toKey(nextPositions);
+            if (seenPaths.has(cacheKey)) {
+                const alreadyKnownCost: number = seenPaths.get(cacheKey)!;
+                if (alreadyKnownCost <= countOfMoves) {
+                    return null;
+                }
+            }
+
+            seenPaths.set(cacheKey, countOfMoves)
 
             let nextMoves: Move[] = [];
             if (nextMove === Move.UP) nextMoves = [Move.UP, Move.LEFT, Move.RIGHT];
             else if (nextMove === Move.DOWN) nextMoves = [Move.DOWN, Move.LEFT, Move.RIGHT];
             else if (nextMove === Move.LEFT) nextMoves = [Move.LEFT, Move.UP, Move.DOWN];
             else if (nextMove === Move.RIGHT) nextMoves = [Move.RIGHT, Move.UP, Move.DOWN];
-            
-            if (countOfMoves === 0) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 1) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 2) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 3) nextMoves = [Move.DOWN];
-            if (countOfMoves === 4) nextMoves = [Move.LEFT];
-            if (countOfMoves === 5) nextMoves = [Move.LEFT];
-            if (countOfMoves === 6) nextMoves = [Move.LEFT];
-            if (countOfMoves === 7) nextMoves = [Move.LEFT];
-            if (countOfMoves === 8) nextMoves = [Move.DOWN];
-            if (countOfMoves === 9) nextMoves = [Move.DOWN];
-            if (countOfMoves === 10) nextMoves = [Move.DOWN];
-            if (countOfMoves === 11) nextMoves = [Move.DOWN];
-            if (countOfMoves === 12) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 13) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 14) nextMoves = [Move.UP];
-            if (countOfMoves === 15) nextMoves = [Move.UP];
-            if (countOfMoves === 16) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 17) nextMoves = [Move.RIGHT];
-            if (countOfMoves === 18) nextMoves = [Move.DOWN];
-            if (countOfMoves === 19) nextMoves = [Move.DOWN];
+
+            // if (countOfMoves === 0) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 1) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 2) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 3) nextMoves = [Move.DOWN];
+            // if (countOfMoves === 4) nextMoves = [Move.LEFT];
+            // if (countOfMoves === 5) nextMoves = [Move.LEFT];
+            // if (countOfMoves === 6) nextMoves = [Move.LEFT];
+            // if (countOfMoves === 7) nextMoves = [Move.LEFT];
+            // if (countOfMoves === 8) nextMoves = [Move.DOWN];
+            // if (countOfMoves === 9) nextMoves = [Move.DOWN];
+            // if (countOfMoves === 10) nextMoves = [Move.DOWN];
+            // if (countOfMoves === 11) nextMoves = [Move.DOWN];
+            // if (countOfMoves === 12) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 13) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 14) nextMoves = [Move.UP];
+            // if (countOfMoves === 15) nextMoves = [Move.UP];
+            // if (countOfMoves === 16) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 17) nextMoves = [Move.RIGHT];
+            // if (countOfMoves === 18) nextMoves = [Move.DOWN];
+            // if (countOfMoves === 19) nextMoves = [Move.DOWN];
 
             // TODO : Passer seenPositions sur un nouveau type où il garde pour chaque position le cout associé et le rendre global ?
             // Si je trouve une position déjà vu, mais avec un cout supérieur ou égal, on cut.
@@ -114,8 +127,11 @@ const main = (input: string) => {
 
             let localMin = currentMin;
             for (const nm of nextMoves) {
-                const r = dfs(nextPositions, countOfMoves + 1, localMin, nm, [...seenPositions, nextPositions]);
-                if (r !== null && r < localMin) localMin = r;
+                const r = dfs(nextPositions, countOfMoves + 1, localMin, nm);
+                if (r !== null && r < localMin) {
+                    localMin = r;
+                    // seenPaths = seenPaths.filter(s => s.cost <= localMin);
+                }
             }
             return localMin;
         }
@@ -124,9 +140,9 @@ const main = (input: string) => {
         // const initialSeenPositions = new Set<string>();
         // initialSeenPositions.add(toKey(initialPositions));
 
-        const byRegion = Math.min(...[/*Move.DOWN,*/ Move.RIGHT].map((m) => {
-                const l = dfs(initialPositions, 0, Infinity, m, [initialPositions])
-                return l === null ? Infinity : l;
+        const byRegion = Math.min(...[Move.DOWN, Move.RIGHT].map((m) => {
+            const l = dfs(initialPositions, 0, Infinity, m)
+            return l === null ? Infinity : l;
         }));
 
         console.log(byRegion)
