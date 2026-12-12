@@ -5,11 +5,13 @@
  *  - Générique sur le type de nœud (`number` ou `string`), pour accepter des ids issus du puzzle
  *    comme des clés calculées (ex. `grid.keyOf(pos)`).
  *  - Non orienté par défaut ; `{ directed: true }` pour un graphe orienté.
- *  - Les poids sont déjà stockés (1 par défaut) : ajouter Dijkstra plus tard ne changera pas la structure.
  *  - Même philosophie que `Grid` : jamais d'exception sur un nœud inconnu
  *    (`neighbors` renvoie `[]`, `weight` renvoie `null`, `degree` renvoie 0).
  *  - Les méthodes publiques renvoient des copies : on ne peut pas casser l'état interne depuis l'extérieur.
  */
+
+import { MinHeap } from "./MinHeap";
+
  
 export type NodeId = string | number;
  
@@ -111,6 +113,29 @@ export class Graph<K extends NodeId = number> {
                 if (distances.has(neighbor)) continue;
                 distances.set(neighbor, next);
                 queue.push(neighbor);
+            }
+        }
+        return distances;
+    }
+
+    /** Dijkstra multi-sources : plus petite somme de poids depuis la source la plus proche. */
+    dijkstra(starts: readonly K[]): Map<K, number> {
+        const distances = new Map<K, number>();
+        const heap = new MinHeap<K>();
+        for (const s of starts) {
+            if (!this.hasNode(s)) continue;
+            distances.set(s, 0);
+            heap.push(s, 0);
+        }
+        while (heap.size > 0) {
+            const [node, dist] = heap.pop()!;
+            if (dist > distances.get(node)!) continue; // entrée périmée
+            for (const [next, weight] of this.edgesFrom(node)) {
+                const candidate = dist + weight;
+                if (candidate < (distances.get(next) ?? Infinity)) {
+                    distances.set(next, candidate);
+                    heap.push(next, candidate);
+                }
             }
         }
         return distances;
